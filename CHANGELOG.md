@@ -3,6 +3,21 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.9.5] - 2026-12-30
+
+### Added
+- **Open Motion Visual Identity & Icon Pack:** Replaced launcher, Android 13+ adaptive monochrome, status-bar notification (`ic_notification.xml`), Windows (`.ico`/`.png`), iOS, docs, site, fastlane, and in-app vector `LogoMark` icons with the clean Open Motion vector mark.
+- **23 Refreshed Home/Navigation/Tools Icons:** Updated `HomeIcons.kt` vector iconography across the Home header, import actions, view switchers, bottom navigation bar, and Tools tab.
+- **243 Refreshed Effect Showcase Thumbnails & Garu Mascot:** Re-rendered 243 effect thumbnails (`.webp`, `slow-assets`, `.loop.mp4`, `.hero.avif`, and `sample.webp`) using the original Garu aviator mascot (including a custom 10-joint 2D Bones rig) and verified CC0/PD/CC BY 4.0 photography from Indonesia (Mount Bromo, Bali Marine Life, Borobudur, SCBD Jakarta, Gunung Kawi, Bali sunset) with full attribution in `shared/assets/licenses.txt`.
+- **Auto-Show Quick Keyframe Jump (`KeyNav`):** Restored Previous / Next Keyframe jump buttons at the top-right of the timeline ruler with a transparent mobile overlay so ruler ticks and bookmarks remain visible, displayed automatically only when keyframes exist.
+
+### Changed
+- **Home, Tools, Community & New Project UI Refresh:** Simplified the Home header to a single Settings entry with left-aligned Open Motion branding, segmented `Projects | Assets | Presets` tabs, tinted import-card icon badges, footer-row `More` menu on project grid cards, 2-column tinted icon Tools grid on phones, compact 1-row Community Share banner and horizontally scrollable category strip, and a unified grouped New Project sheet with top-right close and brand gradient CTA.
+- **Timeline & Playbar Polish:** Updated timeline layer header tabs to a 6dp right corner radius with a subtle vertical divider and 4dp rounded thumbnails, and moved the Playbar `3D` label and camera icon badge to the bottom-right corner of the preview mode button.
+
+### Fixed
+- **Transform Trackpad Corner Brackets Alignment:** Replaced hardcoded `384 dp` reference coordinates (`far = 718.5f`, `bottom = 537.5f`) in `MoveTransformPanel.kt` (`drawTrackpadCorners`) with dynamic canvas bounds (`size.width - near`, `size.height - near`) so the 4 corner brackets stay centered and symmetrical across all phone widths (> 384 dp), tablets, and desktop windows without colliding with the `Z` value box.
+
 ## [1.9.0] - 2026-12-30
 
 ### Added

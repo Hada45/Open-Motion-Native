@@ -6,6 +6,7 @@ import math
 import os
 import random
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -32,7 +33,7 @@ APP_PATH = f"/data/user/0/{PKG}/{APP_DIR}"
 BEAT = "files/media/effect-thumbs-beat.wav"
 OUT_DIR = f"/sdcard/Android/data/{PKG}/files"
 RENDER, THUMB, MOVIE, SAME = 384, 192, 540, 2.0
-PING_FPS, CHUNK, WORKERS, STALL = 120, 1200, 4, 150
+PING_FPS, CHUNK, WORKERS, STALL = 120, 400, 4, 150
 MOVIE_BYTES, MOVIE_MAX, MOVIE_TOTAL = 85_000, 180_000, 14_000_000
 BACKDROP = (0x2B, 0x2F, 0x38, 255)
 HERO, HERO_QUALITY = 720, 55
@@ -57,6 +58,8 @@ def push(local, name):
 
 
 def fetch(url):
+    if os.name == "nt":
+        return subprocess.run(["curl.exe", "-sSLf", "-A", UA["User-Agent"], url], check=True, capture_output=True).stdout
     return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read()
 
 
@@ -112,6 +115,15 @@ def photo(name, work, made, side=RENDER, width=960):
         lo, hi = spec["cut"]
         mask = base.convert("L").point(lambda v: max(0, min(255, round((v / 255 - lo) / (hi - lo) * 255))))
         made[name] = Image.composite(base, Image.new("RGB", base.size, spec["backdrop"]), mask)
+        return made[name]
+    if "local" in spec:
+        local_path = ROOT / spec["local"]
+        image = Image.open(local_path).convert("RGBA" if "alpha" in spec or local_path.suffix.lower() == ".png" else "RGB")
+        cx, cy, part = spec.get("crop", [0.5, 0.5, 1.0])
+        s = part * min(image.size)
+        x = min(max(cx * image.width - s / 2, 0), image.width - s)
+        y = min(max(cy * image.height - s / 2, 0), image.height - s)
+        made[name] = image.resize((side, side), Image.LANCZOS, box=(x, y, x + s, y + s))
         return made[name]
     source = work / f"source-{name}.jpg"
     if not source.exists():
@@ -378,6 +390,9 @@ class Batch:
 
     def run(self):
         (self.stage / "list.txt").write_text("\n".join(self.jobs) + "\n")
+        adb("shell", f"rm -f {OUT_DIR}/thumbs-*.png")
+        adb("shell", "rm", "-rf", "/data/local/tmp/am-xml")
+        adb("shell", "mkdir", "-p", "/data/local/tmp/am-xml")
         adb("push", f"{self.stage}/.", "/data/local/tmp/am-xml/")
         adb("shell", "chmod", "-R", "755", "/data/local/tmp/am-xml")
         adb("shell", "run-as", PKG, "cp", "-r", "/data/local/tmp/am-xml/.", f"{APP_DIR}/")
@@ -393,14 +408,17 @@ class Batch:
                 adb("shell", "am", "force-stop", PKG)
                 sys.exit(f"the app stands still at {self.jobs[min(seen, len(self.jobs) - 1)].split()[2]}: restart the emulator and add \"keep\": true to that effect in tools/effect_showcase.json")
             time.sleep(1)
-        for job in self.jobs:
-            out = job.split()[2]
-            if f"still {out} ok=true" not in log:
-                sys.exit(f"{out}: the app could not render the still")
+        if "ok=false" in log:
+            bad = next((line for line in log.splitlines() if "ok=false" in line), "ok=false")
+            sys.exit(f"the app could not render a still: {bad}")
         send = subprocess.Popen(ADB + ["exec-out", f"cd {OUT_DIR} && tar cf - thumbs-*.png"], stdout=subprocess.PIPE)
         subprocess.run(["tar", "xf", "-", "-C", str(self.raw)], stdin=send.stdout, check=True)
         send.wait()
-        adb("shell", f"rm {OUT_DIR}/thumbs-*.png")
+        adb("shell", f"rm -f {OUT_DIR}/thumbs-*.png")
+        for job in self.jobs:
+            out = job.split()[2]
+            if not self.path(out).is_file():
+                sys.exit(f"{out}: the app could not render the still (missing PNG)")
 
 
 def span(count):
@@ -688,7 +706,7 @@ def main():
                     if r["movie"]:
                         looped.add(r["key"])
                 runs.remove((futures, raw))
-                subprocess.run(["rm", "-rf", str(raw)])
+                shutil.rmtree(raw, ignore_errors=True)
     looped, failed = set(), []
     def flush():
         batch, plain = state["batch"], state["plain"]

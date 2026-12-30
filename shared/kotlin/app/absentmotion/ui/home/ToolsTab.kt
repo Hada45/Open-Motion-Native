@@ -178,22 +178,22 @@ internal fun movedToolOrder(order: List<String>, from: Int, to: Int): List<Strin
 
 internal fun toolSet(saved: Collection<String>): Set<String> = saved.map { it.trim() }.filterTo(LinkedHashSet()) { it in DefaultProjectToolOrder }
 
-internal class ToolInfo(val icon: ImageVector, val title: Int, val about: Int, val open: Int)
+internal class ToolInfo(val icon: ImageVector, val title: Int, val about: Int, val open: Int, val tint: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(0xFF38BDF8))
 
 internal fun toolInfo(id: String): ToolInfo = when (id) {
-    "compress" -> ToolInfo(HomeIcons.Compress, R.string.tools_compress, R.string.tools_compress_about, 1)
-    "trim" -> ToolInfo(HomeIcons.Trim, R.string.tools_trim, R.string.tools_trim_about, 3)
-    "extract" -> ToolInfo(HomeIcons.Audio, R.string.tools_extract, R.string.tools_extract_about, 4)
-    "gif" -> ToolInfo(HomeIcons.Gif, R.string.tools_gif, R.string.tools_gif_about, 5)
-    "merge" -> ToolInfo(HomeIcons.Merge, R.string.tools_merge, R.string.tools_merge_about, 9)
-    "downloader" -> ToolInfo(HomeIcons.Download, R.string.tools_downloader, R.string.tools_downloader_about, 2)
-    "enhance" -> ToolInfo(HomeIcons.Compress, R.string.tools_enhance_image, R.string.tools_enhance_image_about, 6)
-    "convert" -> ToolInfo(HomeIcons.ImageConvert, R.string.tools_convert_image, R.string.tools_convert_image_about, 8)
-    "split" -> ToolInfo(HomeIcons.Split, R.string.split_layers_title, R.string.split_layers_about, 10)
-    "slowmo" -> ToolInfo(HomeIcons.Slowmo, R.string.smooth_slowmo, R.string.smooth_slowmo_about, 11)
-    "importer" -> ToolInfo(HomeIcons.ProjectImporter, R.string.tools_importer, R.string.tools_importer_about, 0)
-    "framegrab" -> ToolInfo(HomeIcons.FrameGrab, R.string.tools_frame_grab, R.string.tools_frame_grab_about, 12)
-    else -> ToolInfo(HomeIcons.Devices, R.string.tools_send, R.string.tools_send_about, 7)
+    "compress" -> ToolInfo(HomeIcons.Compress, R.string.tools_compress, R.string.tools_compress_about, 1, androidx.compose.ui.graphics.Color(0xFF38BDF8))
+    "trim" -> ToolInfo(HomeIcons.Trim, R.string.tools_trim, R.string.tools_trim_about, 3, androidx.compose.ui.graphics.Color(0xFF60A5FA))
+    "extract" -> ToolInfo(HomeIcons.Audio, R.string.tools_extract, R.string.tools_extract_about, 4, androidx.compose.ui.graphics.Color(0xFFA78BFA))
+    "gif" -> ToolInfo(HomeIcons.Gif, R.string.tools_gif, R.string.tools_gif_about, 5, androidx.compose.ui.graphics.Color(0xFF34D399))
+    "merge" -> ToolInfo(HomeIcons.Merge, R.string.tools_merge, R.string.tools_merge_about, 9, androidx.compose.ui.graphics.Color(0xFFFBBF24))
+    "downloader" -> ToolInfo(HomeIcons.Download, R.string.tools_downloader, R.string.tools_downloader_about, 2, androidx.compose.ui.graphics.Color(0xFFF472B6))
+    "enhance" -> ToolInfo(HomeIcons.Compress, R.string.tools_enhance_image, R.string.tools_enhance_image_about, 6, androidx.compose.ui.graphics.Color(0xFF2DD4BF))
+    "convert" -> ToolInfo(HomeIcons.ImageConvert, R.string.tools_convert_image, R.string.tools_convert_image_about, 8, androidx.compose.ui.graphics.Color(0xFF818CF8))
+    "split" -> ToolInfo(HomeIcons.Split, R.string.split_layers_title, R.string.split_layers_about, 10, androidx.compose.ui.graphics.Color(0xFFFB923C))
+    "slowmo" -> ToolInfo(HomeIcons.Slowmo, R.string.smooth_slowmo, R.string.smooth_slowmo_about, 11, androidx.compose.ui.graphics.Color(0xFF22D3EE))
+    "importer" -> ToolInfo(HomeIcons.ProjectImporter, R.string.tools_importer, R.string.tools_importer_about, 0, androidx.compose.ui.graphics.Color(0xFFC084FC))
+    "framegrab" -> ToolInfo(HomeIcons.FrameGrab, R.string.tools_frame_grab, R.string.tools_frame_grab_about, 12, androidx.compose.ui.graphics.Color(0xFF4ADE80))
+    else -> ToolInfo(HomeIcons.Devices, R.string.tools_send, R.string.tools_send_about, 7, androidx.compose.ui.graphics.Color(0xFF94A3B8))
 }
 
 internal fun projectTools(settings: AppSettings, importer: Boolean): List<String> = settings.projectToolOrder.filter {
@@ -262,9 +262,10 @@ internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSett
             }
         }
     }
+    val wide = PlatformFeatures.desktop || LocalWide.current || app.absentmotion.ui.editor.LocalTablet.current
     val cardFor: @Composable (String, Modifier) -> Unit = { id, m ->
         val tool = toolInfo(id)
-        ToolCard(tool.icon, stringResource(tool.title), stringResource(tool.about), engine = engine.takeIf { id == "downloader" }, modifier = m) {
+        ToolCard(tool.icon, tool.tint, stringResource(tool.title), stringResource(tool.about), engine = engine.takeIf { id == "downloader" }, compact = !wide, modifier = m) {
             when (id) {
                 "downloader" -> when {
                     engine is Engine.Getting -> Unit
@@ -282,11 +283,16 @@ internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSett
                 ToolsCustomizeButton({ onCustomizing(true) })
             }
         } else {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
         }
-        if (PlatformFeatures.desktop || LocalWide.current || app.absentmotion.ui.editor.LocalTablet.current) ToolGrid(order, cardFor)
-        else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            order.forEach { id -> key(id) { cardFor(id, Modifier) } }
+        if (wide) ToolGrid(order, cardFor)
+        else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            order.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { id -> key(id) { cardFor(id, Modifier.weight(1f).fillMaxHeight()) } }
+                    repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
         if (more.isNotEmpty()) {
             Spacer(Modifier.height(if (order.isEmpty()) 0.dp else 12.dp))
@@ -348,9 +354,10 @@ private fun AddToolsSheet(settings: AppSettings, onClose: () -> Unit) {
             hidden.forEach { id ->
                 key(id) {
                     val tool = toolInfo(id)
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).background(Am.Navy, CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(tool.icon, null, Modifier.size(22.dp), tint = Am.OnNavy)
+                    val iconShape = RoundedCornerShape(11.dp)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Am.Card).border(1.dp, Am.HomeLine, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).clip(iconShape).background(tool.tint.copy(alpha = 0.14f)).border(1.dp, tool.tint.copy(alpha = 0.28f), iconShape), contentAlignment = Alignment.Center) {
+                            Icon(tool.icon, null, Modifier.size(20.dp), tint = tool.tint)
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
@@ -383,37 +390,81 @@ private fun ToolGrid(order: List<String>, card: @Composable (String, Modifier) -
 @Composable
 private fun ToolCard(
     icon: ImageVector,
+    tint: androidx.compose.ui.graphics.Color,
     title: String,
     about: String,
     engine: Engine? = null,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val missing = engine == Engine.Missing || engine is Engine.Getting || engine is Engine.Failed
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 104.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
-            .deskPress(12.dp).clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(56.dp).alpha(if (missing) 0.45f else 1f).background(Am.Navy, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(28.dp), tint = Am.OnNavy)
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, Modifier.alpha(if (missing) 0.45f else 1f), color = Am.Navy, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Box(Modifier.fillMaxWidth()) {
-                Text(about, if (missing) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, color = Am.HomeDim, fontSize = 15.sp, lineHeight = 20.sp)
+    val cardShape = RoundedCornerShape(14.dp)
+    val iconShape = RoundedCornerShape(11.dp)
+    if (compact) {
+        Column(
+            modifier.fillMaxWidth().heightIn(min = 122.dp).clip(cardShape).background(Am.Card)
+                .border(1.dp, Am.HomeLine, cardShape)
+                .deskPress(14.dp).clickable(onClick = onClick)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(40.dp).alpha(if (missing) 0.55f else 1f).clip(iconShape)
+                        .background(tint.copy(alpha = 0.14f)).border(1.dp, tint.copy(alpha = 0.28f), iconShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, null, Modifier.size(20.dp), tint = tint)
+                }
+                if (missing) Text(
+                    if (engine is Engine.Getting) "${engine.percent}%" else "${(downloader.downloadBytes / (1024f * 1024f)).roundToInt()} MB",
+                    Modifier.clip(RoundedCornerShape(999.dp)).background(Am.Accent.copy(alpha = 0.16f))
+                        .border(1.dp, Am.Accent.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    color = Am.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, Modifier.alpha(if (missing) 0.55f else 1f), color = Am.Navy, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (missing) Text(
                     if (engine is Engine.Getting) stringResource(R.string.tools_download_progress, engine.percent)
                     else stringResource(R.string.tools_download_addon, (downloader.downloadBytes / (1024f * 1024f)).roundToInt()),
-                    Modifier.matchParentSize(), color = Am.Accent, fontSize = 15.sp, lineHeight = 20.sp,
+                    color = Am.Accent, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                ) else Text(about, color = Am.HomeDim, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 100.dp).clip(cardShape).background(Am.Card)
+            .border(1.dp, Am.HomeLine, cardShape)
+            .deskPress(14.dp).clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(44.dp).alpha(if (missing) 0.55f else 1f).clip(iconShape)
+                .background(tint.copy(alpha = 0.14f)).border(1.dp, tint.copy(alpha = 0.28f), iconShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, Modifier.size(22.dp), tint = tint)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, Modifier.alpha(if (missing) 0.55f else 1f), color = Am.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.fillMaxWidth()) {
+                Text(about, if (missing) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier, color = Am.HomeDim, fontSize = 14.sp, lineHeight = 19.sp)
+                if (missing) Text(
+                    if (engine is Engine.Getting) stringResource(R.string.tools_download_progress, engine.percent)
+                    else stringResource(R.string.tools_download_addon, (downloader.downloadBytes / (1024f * 1024f)).roundToInt()),
+                    Modifier.matchParentSize(), color = Am.Accent, fontSize = 14.sp, lineHeight = 19.sp,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Icon(HomeIcons.ChevronRight, null, Modifier.size(24.dp).alpha(if (missing) 0.45f else 1f), tint = Am.HomeMid)
+        Icon(HomeIcons.ChevronRight, null, Modifier.size(22.dp).alpha(if (missing) 0.45f else 1f), tint = Am.HomeMid)
     }
 }
 

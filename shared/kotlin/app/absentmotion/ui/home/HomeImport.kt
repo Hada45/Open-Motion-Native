@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -227,15 +228,22 @@ private fun LinkMenuRow(label: String, icon: androidx.compose.ui.graphics.vector
 
 @Composable
 private fun HomeImportButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, size: androidx.compose.ui.unit.TextUnit, modifier: Modifier, hold: Modifier = Modifier, onClick: () -> Unit) {
+    val iconShape = RoundedCornerShape(9.dp)
     Row(
-        modifier.fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
-            .clickable(role = Role.Button, onClick = onClick).then(hold).padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.fillMaxHeight().heightIn(min = 50.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
+            .border(1.dp, Am.HomeLine, RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick).then(hold).padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(22.dp), tint = Am.Navy)
+        Box(
+            Modifier.size(32.dp).clip(iconShape).background(Am.HomeAccent.copy(alpha = 0.14f)).border(1.dp, Am.HomeAccent.copy(alpha = 0.28f), iconShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, Modifier.size(18.dp), tint = Am.HomeAccent)
+        }
         Text(label, Modifier.weight(1f), color = Am.Navy, fontSize = size, maxLines = importLines(), style = importStyle())
-        Icon(HomeIcons.ChevronRight, null, Modifier.size(18.dp), tint = Am.HomeMid)
+        Icon(HomeIcons.ChevronRight, null, Modifier.size(16.dp), tint = Am.HomeMid)
     }
 }
 

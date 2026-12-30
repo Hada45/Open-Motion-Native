@@ -310,7 +310,7 @@ fun HomeScreen(
         drawerContent = { SettingsDrawer(settings, drawer) { scope.launch { drawer.close() }; settingsOpen = true } },
         drawerState = drawer,
         scrimColor = Color.Black.copy(alpha = 0.94f),
-        gesturesEnabled = drawer.isOpen || page != 3 && !creating && !settingsOpen,
+        gesturesEnabled = drawer.isOpen,
     ) {
         Box(Modifier.fillMaxSize().background(Am.HomeBg).toolBackdrop().startHalfSwipes(rtl)) {
             HomePicture(settings)
@@ -323,7 +323,7 @@ fun HomeScreen(
                     onDuplicate = { val ids = picked.map { it.id }; chosen = emptySet(); duplicate(ids) },
                     onSend = { picked.singleOrNull()?.let { chosen = emptySet(); DeviceSend.scan(context, it) } },
                     onDelete = { deletingMany = picked },
-                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true })
+                ) else TopBar(onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true })
                 val fill = Modifier.weight(1f)
                 if (page == 3) CommunityTab(fill, engine, settings::importTheme) { onImportFile(Uri.fromFile(it)) }
                 else if (page == 2) ToolsTab(fill, store, settings, customizingTools, { customizingTools = it }, onImportLink = { onImportLink?.invoke() }) { id -> version++; onOpen(id) }
@@ -452,7 +452,7 @@ private val lastScroll = intArrayOf(0, 0)
 private const val SearchAnimMs = 200
 
 @Composable
-private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit) {
+private fun TopBar(onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit) {
     val searching = search != null
     var shownText by remember { mutableStateOf(search.orEmpty()) }
     if (search != null) shownText = search
@@ -467,13 +467,20 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
     Box(Modifier.fillMaxWidth().height(57.dp).drawBehind {
         drawLine(Am.HomeLine, Offset(0f, this.size.height), Offset(this.size.width, this.size.height), 1.dp.toPx())
     }) {
-        Box(Modifier.align(Alignment.CenterStart).size(50.dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
-            Icon(HomeIcons.Menu, stringResource(R.string.settings), Modifier.size(24.dp), tint = Am.Navy)
-            HoldName(stringResource(R.string.settings))
+        AnimatedVisibility(
+            !searching,
+            Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+            enter = fadeIn(fade),
+            exit = fadeOut(fade),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                app.absentmotion.ui.adaptive.AppLogo(28.dp)
+                HomeTitle()
+            }
         }
         AnimatedVisibility(
             !searching,
-            Modifier.align(Alignment.CenterStart).padding(start = 50.dp),
+            Modifier.align(Alignment.CenterEnd).padding(end = if (page <= 2) 96.dp else 52.dp),
             enter = fadeIn(fade),
             exit = fadeOut(fade),
         ) {
@@ -481,27 +488,16 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
         }
         AnimatedVisibility(
             !searching,
-            Modifier.align(Alignment.Center),
+            Modifier.align(Alignment.CenterEnd).padding(end = if (page <= 2) 50.dp else 6.dp),
             enter = fadeIn(fade),
             exit = fadeOut(fade),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                app.absentmotion.ui.adaptive.AppLogo(26.dp)
-                HomeTitle()
+            Box(Modifier.size(46.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSettings), contentAlignment = Alignment.Center) {
+                Icon(app.absentmotion.ui.editor.ChromeIcons.Gear, stringResource(R.string.settings), Modifier.size(23.dp), tint = Am.Navy)
+                HoldName(stringResource(R.string.settings))
             }
         }
-        AnimatedVisibility(
-            !searching,
-            Modifier.align(Alignment.CenterEnd).padding(end = 50.dp),
-            enter = fadeIn(fade),
-            exit = fadeOut(fade),
-        ) {
-            Box(Modifier.size(50.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSettings), contentAlignment = Alignment.Center) {
-                Icon(app.absentmotion.ui.editor.ChromeIcons.Gear, stringResource(R.string.settings_advanced_open), Modifier.size(24.dp), tint = Am.Navy)
-                HoldName(stringResource(R.string.settings_advanced_open))
-            }
-        }
-        Box(Modifier.matchParentSize().padding(horizontal = 56.dp), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.matchParentSize().padding(start = 16.dp, end = 54.dp), contentAlignment = Alignment.CenterEnd) {
             AnimatedVisibility(
                 searching,
                 enter = expandHorizontally(size, expandFrom = Alignment.End) + fadeIn(fade),
@@ -1033,13 +1029,16 @@ internal fun listRows(list: List<ProjectInfo>, byName: Boolean, dates: DateTimeF
 @Composable
 private fun Chips(tab: Int, onTab: (Int) -> Unit, crisp: Boolean, onImportLink: (() -> Unit)?) {
     val labels = listOf(R.string.home_tab_projects, R.string.home_tab_assets, R.string.presets).map { stringResource(it) }
-    val gap = if (crisp) 8.dp else 12.dp
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp).drawBehind {
-        drawLine(Am.HomeLine, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-    }) {
-        val most = chipSize(labels, if (crisp) 15f else 18f, maxWidth - gap * 2 - 32.dp * 3)
+    val gap = 4.dp
+    val shell = RoundedCornerShape(12.dp)
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(shell).background(Am.Card).border(1.dp, Am.HomeLine, shell).padding(4.dp),
+    ) {
+        val most = chipSize(labels, if (crisp) 14f else 15f, maxWidth - gap * 2 - 24.dp * 3)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-            labels.forEachIndexed { i, label -> Chip(label, tab == i, crisp, most) { onTab(i) } }
+            labels.forEachIndexed { i, label ->
+                Chip(label, tab == i, crisp, most, Modifier.weight(1f)) { onTab(i) }
+            }
         }
     }
 }
@@ -1114,16 +1113,65 @@ private fun ProjectCard(
 ) {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val pick = remember { HoldPick() }
-    val corner = if (square) Alignment.TopEnd else Alignment.CenterEnd
+    val corner = Alignment.CenterEnd
     Box(
-        modifier.padding(bottom = 12.dp).fillMaxWidth().then(if (square) Modifier.aspectRatio(1f) else Modifier.heightIn(min = 96.dp))
+        modifier.padding(bottom = 12.dp).fillMaxWidth().then(if (square) Modifier else Modifier.heightIn(min = 96.dp))
             .onGloballyPositioned { coords[0] = it }
             .clip(RoundedCornerShape(14.dp)).background(Am.Card)
             .border(if (selected) 2.dp else 1.dp, animatedColor(if (selected) Am.Accent else Am.HomeLine), RoundedCornerShape(14.dp))
             .combinedClickable(onLongClick = onChoose, onClick = if (selecting) onChoose else onOpen),
     ) {
-        if (square) SquareProject(info, version, thumbs, pinned, place)
-        else {
+        if (square) {
+            Column(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1.18f).background(Am.HomePanel)) {
+                    rememberThumb(info, version, thumbs)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    if (!info.damaged) Text(
+                        duration(info.durationMs),
+                        Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = if (selecting) 44.dp else 8.dp)
+                            .background(Color(0xCC07080B), RoundedCornerShape(6.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        color = Color.White, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                        autoSize = if (textScale > 1.3f) androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 11.sp) else null,
+                    )
+                    if (selecting) Box(Modifier.align(Alignment.TopEnd).size(44.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(24.dp).clip(CircleShape).background(animatedColor(if (selected) Am.Accent else PictureShade))
+                                .border(2.dp, animatedColor(if (selected) Am.Accent else Color.White), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) Icon(app.absentmotion.ui.editor.PanelIcons.Check, null, Modifier.size(16.dp), tint = Am.OnAccent)
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 10.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (pinned) Icon(HomeIcons.Pin, stringResource(R.string.home_pinned), Modifier.padding(end = 4.dp).size(13.dp), tint = Am.Accent)
+                            Text(info.title, color = Am.Navy, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (info.damaged) Text(stringResource(R.string.damaged_restore_a_version), color = Am.Accent, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        else {
+                            if (place != null) FolderFact(place, Am.HomeAccent)
+                            if (textScale <= 1.3f) Text(
+                                facts(info).flatten().joinToString(" · ") { "\u2068${it.second}\u2069" },
+                                color = FactText, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (!selecting) Box(
+                        Modifier.size(36.dp).clip(CircleShape).clickable { coords[0]?.let { onMenu(it.boundsInRoot()) } }
+                            .holdToPick(pick, vibrate) { coords[0]?.let { onMenu(it.boundsInRoot()) } },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(HomeIcons.More, stringResource(R.string.home_more), Modifier.size(20.dp), tint = Grey)
+                    }
+                }
+            }
+        } else {
             Thumbnail(info, version, thumbs, Modifier.padding(8.dp))
             Column(Modifier.padding(start = 104.dp, top = 16.dp, end = 52.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1141,22 +1189,21 @@ private fun ProjectCard(
                 }
                 if (place != null) FolderFact(place, Am.HomeAccent, Modifier.padding(top = 4.dp))
             }
-        }
-        if (selecting) Box(Modifier.align(corner).size(48.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.size(24.dp).clip(CircleShape).background(animatedColor(if (selected) Am.Accent else if (square) PictureShade else Color.Transparent))
-                    .border(2.dp, animatedColor(if (selected) Am.Accent else if (square) Color.White else Grey), CircleShape),
+            if (selecting) Box(Modifier.align(corner).size(48.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).background(animatedColor(if (selected) Am.Accent else Color.Transparent))
+                        .border(2.dp, animatedColor(if (selected) Am.Accent else Grey), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) Icon(app.absentmotion.ui.editor.PanelIcons.Check, null, Modifier.size(16.dp), tint = Am.OnAccent)
+                }
+            } else Box(
+                Modifier.align(corner).size(48.dp).clickable { coords[0]?.let { onMenu(it.boundsInRoot()) } }
+                    .holdToPick(pick, vibrate) { coords[0]?.let { onMenu(it.boundsInRoot()) } },
                 contentAlignment = Alignment.Center,
             ) {
-                if (selected) Icon(app.absentmotion.ui.editor.PanelIcons.Check, null, Modifier.size(16.dp), tint = Am.OnAccent)
+                Icon(HomeIcons.More, stringResource(R.string.home_more), Modifier.size(24.dp), tint = Grey)
             }
-        } else Box(
-            Modifier.align(corner).size(48.dp).clickable { coords[0]?.let { onMenu(it.boundsInRoot()) } }
-                .holdToPick(pick, vibrate) { coords[0]?.let { onMenu(it.boundsInRoot()) } },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (square) Box(Modifier.size(32.dp).background(PictureShade, CircleShape))
-            Icon(HomeIcons.More, stringResource(R.string.home_more), Modifier.size(24.dp), tint = if (square) Color.White else Grey)
         }
         Box(Modifier.align(Alignment.BottomEnd).offset(y = 8.dp)) {
             RefMenu(menuOpen, onDismissMenu, Am.Card, RoundedCornerShape(14.dp), Modifier.width(270.dp)) {
@@ -1177,30 +1224,6 @@ private fun ProjectCard(
 }
 
 internal val PictureShade = Color.Black.copy(alpha = 0.55f)
-
-@Composable
-private fun BoxScope.SquareProject(info: ProjectInfo, version: Int, thumbs: MutableMap<String, Thumb>, pinned: Boolean, place: String?) {
-    rememberThumb(info, version, thumbs)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-    if (!info.damaged) Text(
-        duration(info.durationMs),
-        Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 48.dp)
-            .background(Color(0xCC07080B), RoundedCornerShape(6.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 7.dp, vertical = 2.dp),
-        color = Color.White, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-        autoSize = if (textScale > 1.3f) androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 11.sp) else null,
-    )
-    SquareCaption(info.title, pinned) {
-        if (info.damaged) Text(stringResource(R.string.damaged_restore_a_version), color = Color.White, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        else {
-            if (place != null) FolderFact(place, Color.White)
-            if (textScale <= 1.3f) Text(
-                facts(info).flatten().joinToString(" · ") { "\u2068${it.second}\u2069" },
-                color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
 
 @Composable
 internal fun BoxScope.SquareCaption(title: String, pinned: Boolean, below: @Composable ColumnScope.() -> Unit) {

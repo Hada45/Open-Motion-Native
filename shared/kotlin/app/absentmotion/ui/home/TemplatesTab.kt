@@ -214,18 +214,22 @@ internal fun chipSize(labels: List<String>, most: Float, room: androidx.compose.
 }
 
 @Composable
-internal fun Chip(text: String, selected: Boolean, crisp: Boolean, most: Float = if (crisp) 15f else 18f, onClick: () -> Unit) {
+internal fun Chip(text: String, selected: Boolean, crisp: Boolean, most: Float = if (crisp) 15f else 18f, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val labelColor = animatedColor(if (selected) Am.HomeInk else Am.HomeDim)
+    val pill = RoundedCornerShape(9.dp)
     Box(
-        Modifier.height(if (crisp) 36.dp else 40.dp).clickable(onClick = onClick).padding(horizontal = if (crisp) 12.dp else 14.dp),
+        modifier.height(if (crisp) 34.dp else 36.dp).clip(pill)
+            .background(if (selected) Am.HomePanel else Color.Transparent)
+            .border(1.dp, if (selected) Am.HomeLine else Color.Transparent, pill)
+            .clickable(onClick = onClick).padding(horizontal = if (crisp) 10.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text, color = labelColor, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minOf(11f, most).sp, minOf(most, 15f).sp, 0.5.sp),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minOf(11f, most).sp, minOf(most, 14f).sp, 0.5.sp),
         )
         if (selected) Box(
-            Modifier.align(Alignment.BottomCenter).width(28.dp).height(2.5.dp)
+            Modifier.align(Alignment.BottomCenter).width(22.dp).height(2.dp)
                 .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
                 .background(Am.brandCtaBrush()),
         )

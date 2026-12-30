@@ -510,27 +510,42 @@ private fun CommunityShareCard(modifier: Modifier) {
     val prefs = remember { context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
     var hidden by remember { mutableStateOf(prefs.getBoolean(SHARE_CARD_HIDDEN, false)) }
     if (hidden) return
-    Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Am.Card).clickable { runCatching { links.openUri(COMMUNITY_FORM) } }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+    val shape = RoundedCornerShape(12.dp)
+    val iconShape = RoundedCornerShape(8.dp)
+    Row(
+        modifier.clip(shape).background(Am.Card).border(1.dp, Am.HomeLine, shape)
+            .clickable { runCatching { links.openUri(COMMUNITY_FORM) } }
+            .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.community_share_title), Modifier.weight(1f), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(14.dp)).background(Am.Navy).padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.community_share_button), color = Am.OnNavy, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            }
+        Box(
+            Modifier.size(30.dp).clip(iconShape).background(Am.HomeAccent.copy(alpha = 0.14f))
+                .border(1.dp, Am.HomeAccent.copy(alpha = 0.28f), iconShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(HomeIcons.Upload, null, Modifier.size(16.dp), tint = Am.HomeAccent)
         }
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text(stringResource(R.string.community_share_hint), Modifier.weight(1f), color = Am.HomeDim, fontSize = 12.sp, lineHeight = 16.sp)
-            Text(
-                stringResource(R.string.community_share_hide),
-                Modifier.padding(start = 12.dp).clip(RoundedCornerShape(8.dp)).clickable {
-                    hidden = true
-                    prefs.edit().putBoolean(SHARE_CARD_HIDDEN, true).apply()
-                }.padding(horizontal = 6.dp, vertical = 4.dp),
-                color = Am.Navy, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-            )
+        Text(
+            stringResource(R.string.community_share_title),
+            Modifier.weight(1f), color = Am.Navy, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Box(
+            Modifier.height(30.dp).clip(RoundedCornerShape(999.dp)).background(Am.Navy)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(stringResource(R.string.community_share_button), color = Am.OnNavy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        Box(
+            Modifier.size(30.dp).clip(RoundedCornerShape(999.dp)).clickable {
+                hidden = true
+                prefs.edit().putBoolean(SHARE_CARD_HIDDEN, true).apply()
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(HomeIcons.Close, stringResource(R.string.community_share_hide), Modifier.size(15.dp), tint = Am.HomeMid)
         }
     }
 }
@@ -838,47 +853,41 @@ private fun CommunityCategoryBar(
     onSelect: (CommunityCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val barShape = RoundedCornerShape(8.dp)
-    val segShape = RoundedCornerShape(6.dp)
-    val gap = 3.dp
+    val segShape = RoundedCornerShape(999.dp)
     val highlightColor = Am.Navy
     val onHighlightColor = Am.OnNavy
     val idleColor = Am.HomeMid
     val count = categories.size
     val pos by remember { derivedStateOf { (pageOffset().coerceIn(0f, (count - 1).toFloat()) * 12f).roundToInt() / 12f } }
-    BoxWithConstraints(modifier.background(Am.Card, barShape).border(1.dp, Am.HomeLine, barShape).padding(3.dp)) {
-        val columns = if (maxWidth / count >= 84.dp) count else (count + 1) / 2
-        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            categories.withIndex().chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth().height(34.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { (index, category) ->
-                        val weight = (1f - abs(pos - index)).coerceIn(0f, 1f)
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(segShape)
-                                .background(highlightColor.copy(alpha = highlightColor.alpha * weight))
-                                .deskPress(6.dp)
-                                .semantics { selected = currentPage == index }
-                                .clickable(role = Role.Tab) { onSelect(category) },
-                            Alignment.Center
-                        ) {
-                            val neon = category == CommunityCategory.New && weight < 0.5f
-                            Text(
-                                text = stringResource(category.labelRes),
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                                color = lerp(idleColor, onHighlightColor, weight),
-                                style = if (neon) TextStyle(brush = NewNeon, shadow = Shadow(Color(0xAAFF2D95), blurRadius = 10f)) else TextStyle.Default,
-                                fontWeight = if (neon) FontWeight.Bold else FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false,
-                                autoSize = TextAutoSize.StepBased(10.sp, 14.sp, 0.5.sp)
-                            )
-                        }
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
+    Row(
+        modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        categories.forEachIndexed { index, category ->
+            val weight = (1f - abs(pos - index)).coerceIn(0f, 1f)
+            Box(
+                Modifier
+                    .height(34.dp)
+                    .clip(segShape)
+                    .background(if (weight > 0.05f) highlightColor.copy(alpha = highlightColor.alpha * weight) else Am.Card)
+                    .border(1.dp, if (weight > 0.5f) Color.Transparent else Am.HomeLine, segShape)
+                    .deskPress(999.dp)
+                    .semantics { selected = currentPage == index }
+                    .clickable(role = Role.Tab) { onSelect(category) }
+                    .padding(horizontal = 14.dp),
+                Alignment.Center
+            ) {
+                val neon = category == CommunityCategory.New && weight < 0.5f
+                Text(
+                    text = stringResource(category.labelRes),
+                    color = lerp(idleColor, onHighlightColor, weight),
+                    style = if (neon) TextStyle(brush = NewNeon, shadow = Shadow(Color(0xAAFF2D95), blurRadius = 10f)) else TextStyle.Default,
+                    fontSize = 13.sp,
+                    fontWeight = if (neon) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
         }
     }

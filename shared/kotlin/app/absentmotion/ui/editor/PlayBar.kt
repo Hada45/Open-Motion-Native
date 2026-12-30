@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -55,8 +56,8 @@ fun PlayBar(state: EditorState, modifier: Modifier = Modifier, transportOnly: Bo
                 iconSize = DpSize(24.dp, 36.dp),
             ) { state.previewPanelOpen = !state.previewPanelOpen }
             if (!state.previewPanelOpen) when {
-                state.spaceView != null -> Text("3D", Modifier.align(Alignment.Center), color = Am.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                state.cameraMode -> Icon(ChromeIcons.PreviewCamera, null, Modifier.align(Alignment.Center).size(20.dp, 37.dp), tint = Am.Accent)
+                state.spaceView != null -> Text("3D", Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 3.dp), color = Am.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                state.cameraMode -> Icon(PanelIcons.Camera, null, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 3.dp).size(12.dp), tint = Am.Accent)
             }
         }
         Presence(menuOpen) { CopyPasteMenu(state) { menuOpen = false } }

@@ -260,6 +260,8 @@ private val PillHeight = 16.7.dp
 private val PillNotch = 5.dp
 
 private val ReadoutHalfWidth = PillWidth / 2 + 12.dp
+private val KeyNavWidth = 72.dp
+private val KeyNavGap = 6.dp
 private val NoteGap = 3.dp
 private val NotePad = 5.dp
 private val PillInset = 2.dp
@@ -496,6 +498,7 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { HeaderPictures(view) { drawLifted(view, measurer, styles, eye, eyeOff, locks, outline, facts.pictures, facts.appear.value) } }
         if (view.tracks == null) RowSemantics(view) else TrackSemantics(view)
+        KeyNav(view, locale)
         TimingStrip(view)
         LockMenu(view)
         MarkSheet(view)
@@ -525,6 +528,33 @@ internal fun timingCells(view: TimelineView, text: android.content.Context): Lis
         text.getString(R.string.mediainfo_duration) to code(span).let { if (view.state.settings.lengthInFrames) text.getString(R.string.timing_length_frames, it, TimelineMath.nearestFrame(span.toFloat(), fps)) else it }, text.getString(R.string.timing_in) to code(inMs),
         text.getString(R.string.timing_out) to code(outMs), text.getString(R.string.timing_change) to code(span - (base.endTime + 1 - base.startTime), sign = true),
     )
+}
+
+@Composable
+private fun BoxScope.KeyNav(view: TimelineView, locale: java.util.Locale) {
+    val state = view.state
+    if (view.layers.isEmpty() || state.lookOnly) return
+    val keys by remember(view) { derivedStateOf { app.absentmotion.desk.DeskJump.keyFrames(state) } }
+    if (keys.isEmpty()) return
+    val back by remember(view) { derivedStateOf { keys.any { it < state.frame } } }
+    val ahead by remember(view) { derivedStateOf { keys.any { it > state.frame } } }
+    val note by remember(view, locale) { derivedStateOf { view.keyNote(locale)?.let { TimelineMath.timecode(state.frame, view.fps) + " " + it } } }
+    val place = if (deskLayout) Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset(x = view.headerDp.dp - KeyNavWidth - KeyNavGap)
+    else Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopRight)
+    val previous = stringResource(R.string.desk_key_previous_keyframe)
+    val next = stringResource(R.string.desk_key_next_keyframe)
+    val previousHint = if (deskLayout) deskShortcut(R.string.desk_key_previous_keyframe, deskKeys("PreviousKeyframe", "J")) else null
+    val nextHint = if (deskLayout) deskShortcut(R.string.desk_key_next_keyframe, deskKeys("NextKeyframe", "K")) else null
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        androidx.compose.foundation.layout.Row(
+            place.zIndex(2f).width(KeyNavWidth).height(RulerHeight).background(if (deskLayout) Am.Panel else Color.Transparent)
+                .semantics { note?.let { stateDescription = it } },
+        ) {
+            val cell = Modifier.weight(1f).fillMaxHeight()
+            BarButton(ChromeIcons.KeyPrevious, previous, cell, enabled = back, iconSize = DpSize(20.dp, 20.dp), hint = previousHint) { app.absentmotion.desk.DeskJump.previousKey(state) }
+            BarButton(ChromeIcons.KeyNext, next, cell, enabled = ahead, iconSize = DpSize(20.dp, 20.dp), hint = nextHint) { app.absentmotion.desk.DeskJump.nextKey(state) }
+        }
+    }
 }
 
 @Composable
@@ -937,6 +967,7 @@ private fun HeaderPictures(view: TimelineView, drawLift: DrawScope.() -> Unit) {
                                 transformOrigin = TransformOrigin((view.size.width / 2f - ThumbLeft.toPx()) / ThumbSize.toPx(), 0.5f)
                             } else Modifier)
                             .size(ThumbSize)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
                             .then(if (layer.usesMissing(view.state.missingMedia)) Modifier.drawWithContent {
                                 drawContent()
                                 drawRect(Color.Black, alpha = 0.5f)
@@ -1797,7 +1828,14 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         scrollPx = TimelineMath.centredScroll(row, rowH, rulerH, rowsBottom)
     }
 
-    fun isCovered(at: Offset): Boolean = (covered && at.y >= panelTop) || (multiBar > 0f && at.y >= size.height - multiBar)
+    fun isCovered(at: Offset): Boolean = (covered && at.y >= panelTop) || (multiBar > 0f && at.y >= size.height - multiBar) || overKeyNav(at)
+
+    private fun overKeyNav(at: Offset): Boolean {
+        if (layers.isEmpty() || state.lookOnly || at.y >= rulerH || timingId != null) return false
+        if (app.absentmotion.desk.DeskJump.keyFrames(state).isEmpty()) return false
+        val right = if (deskLayout) headerWidth - KeyNavGap.px else size.width.toFloat()
+        return at.x in right - KeyNavWidth.px..right
+    }
 
     fun keyNote(locale: java.util.Locale): String? {
         if (state.atEnd) return null
@@ -3212,11 +3250,11 @@ private fun DrawScope.drawDeskHeader(name: String, hidden: Boolean, locked: Bool
     val trim = if (clipped) DeskClipTrim.toPx() else 0f
     val pill = Size(width - 2.dp.toPx() - trim + pillHeight, pillHeight)
     if (clipped) drawClipHook(width - 2.dp.toPx() - trim + 1.dp.toPx(), top + height / 2)
-    val radius = CornerRadius(pillHeight / 2)
+    val radius = CornerRadius(6.dp.toPx())
     drawRoundRect(HeaderFill, pillTop, pill, radius)
     if (chosen) drawRoundRect(Am.Accent.copy(alpha = 0.28f), pillTop, pill, radius)
     else if (hovered) drawRoundRect(Am.Field, pillTop, pill, radius)
-    drawRoundRect(HeaderEdge, pillTop, pill, radius, style = Stroke(0.5.dp.toPx()))
+    drawRoundRect(HeaderEdge, pillTop, pill, radius, style = Stroke(0.7.dp.toPx()))
     if (chosen) drawRect(Am.Accent, Offset(0f, pillTop.y), Size(3.dp.toPx(), pillHeight))
     tag?.let { drawRect(Color(it.start), Offset(0f, pillTop.y), Size(3.dp.toPx(), pillHeight)) }
     val icon = eye.intrinsicSize
@@ -3400,10 +3438,14 @@ private fun DrawScope.drawHeader(top: Float, eye: Painter, lock: Painter, locked
     val trim = if (clipped) ClipTrim.toPx() else 0f
     val pill = Size(HeaderWidth.toPx() + height - trim, height)
     if (clipped) drawClipHook(HeaderWidth.toPx() - trim + 1.dp.toPx(), top + TrackHeight.toPx() / 2)
-    val radius = CornerRadius(height / 2)
+    val radius = CornerRadius(6.dp.toPx())
     drawRoundRect(if (checked) Am.Accent else HeaderFill, topLeft, pill, radius)
-    drawRoundRect(HeaderEdge, topLeft, pill, radius, style = Stroke(0.5.dp.toPx()))
+    drawRoundRect(HeaderEdge, topLeft, pill, radius, style = Stroke(0.7.dp.toPx()))
     if (tag != null) drawRect(Color(tag.start), Offset(0f, topLeft.y + 0.7.dp.toPx()), Size(TagStripWidth.toPx(), height - 1.8.dp.toPx()))
+    if (!MultiSelect.active) {
+        val divX = EyeZone.toPx() + LockZone.toPx() * lockReveal - 2.dp.toPx()
+        drawLine(Color.White.copy(alpha = 0.12f), Offset(divX, topLeft.y + 4.dp.toPx()), Offset(divX, topLeft.y + height - 4.dp.toPx()), 0.7.dp.toPx())
+    }
     drawPadlock(lock, locked, top, TrackHeight.toPx())
     if (MultiSelect.active) {
         if (checked) {

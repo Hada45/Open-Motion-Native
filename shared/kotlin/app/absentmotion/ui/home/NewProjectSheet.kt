@@ -369,52 +369,58 @@ private fun SheetBody(form: Form, settings: AppSettings, card: Boolean, onClose:
     Column(
         if (card) Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Am.SheetBg)
             .then(if (pinned) Modifier else Modifier.verticalScroll(rememberScrollState()))
-        else Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Am.SheetBg)
+        else Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Am.SheetBg)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).verticalScroll(rememberScrollState()),
     ) {
-        if (card) Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 32.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-                Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(22.dp), tint = Am.Navy)
-                HoldName(stringResource(R.string.cancel))
-            }
-            Text(stringResource(R.string.home_new_project), Modifier.padding(start = 4.dp).weight(1f), color = Am.Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            TimelineChoice(form)
-        }
-        if (pinned) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { ProjectFields(form, settings, card) }
-        else ProjectFields(form, settings, card)
-        Spacer(Modifier.height(12.dp))
-        AccentPill(stringResource(if (form.element) R.string.newproject_create_asset else R.string.newproject_create_project), Modifier.padding(horizontal = 32.dp).fillMaxWidth(), onClick = onCreate)
-        Spacer(Modifier.height(if (card) 32.dp else 28.dp))
         if (!card) {
-            Box(Modifier.fillMaxWidth().height(60.dp)) {
-                TimelineChoice(form, Modifier.align(Alignment.CenterStart).padding(start = 32.dp))
-                Box(
-                    Modifier.align(Alignment.Center).size(60.dp).clickable(onClick = onClose),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(24.dp), tint = Am.Navy)
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(Am.HomeFaint.copy(alpha = 0.5f)))
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.home_new_project), Modifier.weight(1f), color = Am.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                    Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(20.dp), tint = Am.Navy)
                     HoldName(stringResource(R.string.cancel))
                 }
             }
         }
+        if (card) Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 24.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.home_new_project), Modifier.weight(1f), color = Am.Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(22.dp), tint = Am.Navy)
+                HoldName(stringResource(R.string.cancel))
+            }
+        }
+        if (pinned) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { ProjectFields(form, settings, card) }
+        else ProjectFields(form, settings, card)
+        Spacer(Modifier.height(14.dp))
+        Box(
+            Modifier.padding(horizontal = 24.dp).fillMaxWidth().heightIn(min = 50.dp)
+                .clip(RoundedCornerShape(14.dp)).background(Am.brandCtaBrush())
+                .clickable(onClick = onCreate).padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(if (form.element) R.string.newproject_create_asset else R.string.newproject_create_project),
+                color = Am.brandCtaInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            )
+        }
+        Spacer(Modifier.height(if (card) 24.dp else 22.dp))
     }
 }
 
 @Composable
 private fun TimelineChoice(form: Form, modifier: Modifier = Modifier) {
-    Column(modifier.width(124.dp)) {
-        Text(stringResource(R.string.timeline_style), color = DimText, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1)
-        Row(Modifier.fillMaxWidth().height(32.dp).clip(FieldShape).background(Am.Card).selectableGroup()) {
-            for (tracks in listOf(false, true)) {
-                val on = form.tracks == tracks
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().background(if (on) Am.Navy else Color.Transparent, FieldShape)
-                        .selectable(selected = on, role = Role.RadioButton) { form.tracks = tracks }.padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(if (tracks) R.string.timeline_style_tracks else R.string.timeline_style_layers), color = if (on) Am.OnNavyAccent else Am.Navy, maxLines = 1,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 13.sp, 0.5.sp))
-                }
+    Row(modifier.fillMaxWidth().height(36.dp).clip(FieldShape).background(Am.HomePanel).border(1.dp, Am.HomeLine, FieldShape).padding(3.dp).selectableGroup()) {
+        for (tracks in listOf(false, true)) {
+            val on = form.tracks == tracks
+            Box(
+                Modifier.weight(1f).fillMaxHeight().background(if (on) Am.Navy else Color.Transparent, RoundedCornerShape(7.dp))
+                    .selectable(selected = on, role = Role.RadioButton) { form.tracks = tracks }.padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(if (tracks) R.string.timeline_style_tracks else R.string.timeline_style_layers), color = if (on) Am.OnNavyAccent else Am.Navy, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 13.sp, 0.5.sp))
             }
         }
     }
@@ -425,9 +431,9 @@ private fun ColumnScope.ProjectFields(form: Form, settings: AppSettings, card: B
     var savedPages by remember { mutableStateOf(emptyList<List<SavedSize>>()) }
     val pages = if (PlatformFeatures.desktop) null else rememberPagerState { 1 + savedPages.size }
     val identity: @Composable ColumnScope.() -> Unit = {
-        Spacer(Modifier.height(if (card) 12.dp else 30.dp))
+        Spacer(Modifier.height(if (card) 8.dp else 12.dp))
         TypeToggle(form)
-        Spacer(Modifier.height(35.dp))
+        Spacer(Modifier.height(24.dp))
         NameField(form)
         Spacer(Modifier.height(10.dp))
         if (pages == null) AspectRow(form) else BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -442,21 +448,29 @@ private fun ColumnScope.ProjectFields(form: Form, settings: AppSettings, card: B
         }
     }
     val dimensions: @Composable ColumnScope.() -> Unit = {
-        SizeRow(form)
-        AnimatedVisibility(form.aspect == CUSTOM, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            val scope = rememberCoroutineScope()
-            SavedSizeStrip(form, settings, chips = pages == null) {
-                if (pages != null) scope.launch {
-                    androidx.compose.runtime.snapshotFlow { pages.pageCount }.first { it > 1 }
-                    pages.animateScrollToPage(1)
+        val groupShape = RoundedCornerShape(16.dp)
+        Column(
+            Modifier.padding(horizontal = 24.dp).fillMaxWidth().clip(groupShape).background(Am.Card)
+                .border(1.dp, Am.HomeLine, groupShape).padding(vertical = 4.dp),
+        ) {
+            SizeRow(form)
+            AnimatedVisibility(form.aspect == CUSTOM, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                val scope = rememberCoroutineScope()
+                SavedSizeStrip(form, settings, chips = pages == null) {
+                    if (pages != null) scope.launch {
+                        androidx.compose.runtime.snapshotFlow { pages.pageCount }.first { it > 1 }
+                        pages.animateScrollToPage(1)
+                    }
                 }
             }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Am.HomeLine.copy(alpha = 0.7f)))
+            FormRow(stringResource(R.string.newproject_frame_rate)) { FrameRateField(form) }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Am.HomeLine.copy(alpha = 0.7f)))
+            FormRow(stringResource(R.string.newproject_background)) { BackgroundField(form) }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Am.HomeLine.copy(alpha = 0.7f)))
+            FormRow(stringResource(R.string.timeline_style)) { TimelineChoice(form) }
         }
-        Spacer(Modifier.height(16.dp))
-        FormRow(stringResource(R.string.newproject_frame_rate)) { FrameRateField(form) }
-        Spacer(Modifier.height(16.dp))
-        FormRow(stringResource(R.string.newproject_background)) { BackgroundField(form) }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(6.dp))
     }
     if (LocalAdaptiveSpace.current?.wide == true) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -669,15 +683,15 @@ private fun Modifier.corners(color: Color): Modifier = drawBehind {
 
 @Composable
 private fun FormRow(label: String, details: List<String> = emptyList(), field: @Composable () -> Unit) {
-    Row(Modifier.padding(horizontal = 32.dp).fillMaxWidth().heightIn(min = 45.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
             Modifier.weight(0.45f).align(if (details.isEmpty()) Alignment.CenterVertically else Alignment.Top)
                 .wrapContentHeight(Alignment.Top, unbounded = true),
         ) {
-            Text(label, color = Am.Navy, fontSize = 16.sp, lineHeight = 22.sp)
+            Text(label, color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
             details.forEach { Text(it, color = DimText, fontSize = 10.sp, lineHeight = 13.sp) }
         }
-        Box(Modifier.weight(0.55f).height(45.dp)) { field() }
+        Box(Modifier.weight(0.55f).height(38.dp)) { field() }
     }
 }
 
@@ -730,8 +744,8 @@ private fun DropdownField(
     val scroll = remember(open) { androidx.compose.foundation.ScrollState(with(density) { (selected * 49 - 141).dp.coerceAtLeast(0.dp).roundToPx() }) }
     Box(Modifier.fillMaxSize().alpha(if (enabled) 1f else 0.35f)) {
         Row(
-            Modifier.fillMaxSize().clip(FieldShape).background(Am.Card).clickable(enabled = enabled) { open = true }
-                .padding(start = 16.dp, end = 11.dp),
+            Modifier.fillMaxSize().clip(FieldShape).background(Am.HomePanel).border(1.dp, Am.HomeLine, FieldShape).clickable(enabled = enabled) { open = true }
+                .padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (swatch != null) {
@@ -787,7 +801,7 @@ private fun NumberField(value: String, onChange: (String) -> Unit, onLeave: () -
     DoubleTapToType(value, onChange, modifier.fillMaxHeight()) { gate, typed, onTyped ->
         BasicTextField(
             typed, onTyped,
-            gate.clip(FieldShape).background(Am.Card).onFocusChanged { if (!it.isFocused) onLeave() },
+            gate.clip(FieldShape).background(Am.HomePanel).border(1.dp, Am.HomeLine, FieldShape).onFocusChanged { if (!it.isFocused) onLeave() },
             textStyle = TextStyle(color = Am.HomeInk, fontSize = 16.sp, textAlign = TextAlign.Center).withUiFont(),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

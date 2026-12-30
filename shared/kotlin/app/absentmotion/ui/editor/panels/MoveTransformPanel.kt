@@ -431,9 +431,7 @@ internal fun TrackpadCorners() {
     Canvas(Modifier.fillMaxSize()) { drawTrackpadCorners() }
 }
 
-private fun DrawScope.corner(xPx: Float, yPx: Float, dx: Float, dy: Float) {
-    val x = xPx.px.toPx()
-    val y = yPx.px.toPx()
+private fun DrawScope.corner(x: Float, y: Float, dx: Float, dy: Float) {
     val length = 25.px.toPx()
     val radius = 9.px.toPx()
     val mark = Path().apply {
@@ -1095,9 +1093,9 @@ internal fun DrawScope.drawMovePadGuide(guide: MovePadAxisGuide) {
 }
 
 internal fun DrawScope.drawTrackpadCorners() {
-    val far = 718.5f
-    val near = 24.5f
-    val bottom = 537.5f
+    val near = 24.5f.px.toPx()
+    val far = (size.width - near).coerceAtLeast(near + 60.px.toPx())
+    val bottom = (size.height - near).coerceAtLeast(near + 60.px.toPx())
     corner(near, near, 1f, 1f)
     corner(far, near, -1f, 1f)
     corner(near, bottom, 1f, -1f)
